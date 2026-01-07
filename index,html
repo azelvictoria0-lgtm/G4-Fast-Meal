@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fast Meal G4</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+    background:#f4f6f8;
+    font-family:Arial, sans-serif;
+    animation:fadeIn 1s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.navbar{
+    background:linear-gradient(45deg,#d32f2f,#b71c1c);
+    box-shadow:0 4px 12px rgba(0,0,0,.2);
+}
+.navbar-brand,.nav-link{color:white!important; cursor:pointer}
+.hidden{display:none}
+
+/* Layout */
+.main-layout{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+}
+
+/* Menu */
+.food-card{
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    transition:.3s;
+}
+.food-card:hover{
+    transform:scale(1.02);
+    box-shadow:0 10px 20px rgba(0,0,0,.15);
+}
+
+/* Cart */
+.cart-box{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    position:sticky;
+    top:90px;
+}
+.cart-item{
+    border-bottom:1px solid #ddd;
+    padding:6px 0;
+}
+
+/* Buttons */
+.btn-main{
+    background:#d32f2f;
+    color:white;
+}
+.btn-main:hover{
+    background:#b71c1c;
+    box-shadow:0 0 10px rgba(211,47,47,.6);
+}
+
+/* Status Tracker */
+.status-step{
+    padding:10px;
+    border-left:5px solid #ccc;
+    margin-bottom:8px;
+}
+.status-step.active{
+    border-color:#28a745;
+    background:#e9f7ef;
+    font-weight:bold;
+}
+
+/* Footer */
+footer{
+    background:#212529;
+    color:#ccc;
+    padding:20px 0;
+    margin-top:40px;
+}
+footer span{
+    color:#fff;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+<div class="container">
+<a class="navbar-brand fw-bold" onclick="showSection('menu')">🍗 Fast Meal G4</a>
+<ul class="navbar-nav ms-auto">
+<li class="nav-item"><a class="nav-link" onclick="showSection('menu')">Menu</a></li>
+<li class="nav-item"><a class="nav-link" onclick="showSection('about')">About</a></li>
+<li class="nav-item"><span class="nav-link fw-bold" id="userDisplay"></span></li>
+<li class="nav-item"><a class="nav-link text-danger" onclick="logout()">Logout</a></li>
+</ul>
+</div>
+</nav>
+
+<!-- LOGIN -->
+<section id="login" class="container my-5">
+<h3>Login</h3>
+<input id="loginUser" class="form-control mb-2" placeholder="Username">
+<input id="loginPass" type="password" class="form-control mb-2" placeholder="Password">
+<button class="btn btn-main" onclick="login()">Login</button>
+<button class="btn btn-secondary" onclick="showSection('signup')">Sign Up</button>
+</section>
+
+<!-- SIGNUP -->
+<section id="signup" class="container my-5 hidden">
+<h3>Sign Up</h3>
+<input id="signUser" class="form-control mb-2" placeholder="Username">
+<input id="signPass" type="password" class="form-control mb-2" placeholder="Password">
+<button class="btn btn-main" onclick="signup()">Create Account</button>
+<button class="btn btn-secondary" onclick="showSection('login')">Back</button>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="container my-5 hidden">
+<div class="bg-white p-4 rounded shadow">
+<h3>About Fast Meal G4</h3>
+<p class="lead">
+Fast Meal G4 is a school project developed to demonstrate an online food ordering system
+with secure login, payment verification, and order tracking.
+</p>
+
+<h5 class="mt-3">Group 4 Members</h5>
+<ul>
+<li>Ronquillo, Queency May</li>
+<li>Salopesa, Paolo Jokos A.</li>
+<li>Miguel, Kemberly A.</li>
+<li>Estipona, Jimuel</li>
+<li>Riego, Jerome</li>
+<li>Victoria, Azel</li>
+<li>Sigday, Chernobyll</li>
+<li>Aurin, Alfie</li>
+<li>Martinez, Xyryl</li>
+</ul>
+
+<p class="mt-3">
+<strong>Submitted to:</strong> Ma'am Huryettha D. Marasigan
+</p>
+
+<p class="fst-italic text-muted">
+This system requires user registration to prevent fake transactions and order abuse.
+</p>
+</div>
+</section>
+
+<!-- MENU -->
+<section id="menu" class="container my-4 hidden">
+<div class="main-layout">
+
+<div>
+<h3>Menu</h3>
+<h5>Meals</h5><div id="mealList"></div>
+<h5 class="mt-3">Drinks</h5><div id="drinkList"></div>
+<h5 class="mt-3">Desserts</h5><div id="dessertList"></div>
+</div>
+
+<div class="cart-box">
+<h4>Your Cart 🛒</h4>
+<div id="cartItems"></div>
+<p class="fw-bold">Total: ₱<span id="total">0</span></p>
+
+<h5 class="mt-3">Payment</h5>
+<input id="address" class="form-control mb-2" placeholder="Delivery Address">
+
+<select id="paymentMethod" class="form-select mb-2" onchange="toggleRef()">
+<option value="">Select Payment Method</option>
+<option>Cash on Delivery</option>
+<option>GCash</option>
+<option>PayMaya</option>
+</select>
+
+<div id="refBox" class="hidden">
+<input id="refNumber" class="form-control mb-2" placeholder="GCash / PayMaya Reference Number">
+</div>
+
+<div class="alert alert-info small">
+<strong>GCash / PayMaya</strong><br>
+Account Name: <b>G4</b><br>
+Number: <b>09935260889</b>
+</div>
+
+<button class="btn btn-main w-100" onclick="checkout()">Place Order</button>
+</div>
+</div>
+</section>
+
+<!-- RECEIPT -->
+<section id="receipt" class="container my-5 hidden">
+<div class="bg-white p-4 rounded shadow">
+<h3 class="text-center">🧾 OFFICIAL RECEIPT</h3>
+<hr>
+
+<p><strong>Customer Name:</strong> <span id="custName"></span></p>
+<p><strong>Delivery Address:</strong> <span id="custAddress"></span></p>
+<p><strong>Payment Method:</strong> <span id="custPayment"></span></p>
+<p><strong>Reference Number:</strong> <span id="custRef"></span></p>
+
+<hr>
+<div id="receiptItems"></div>
+<hr>
+
+<h5>Total Amount Paid: ₱<span id="receiptTotal"></span></h5>
+
+<p class="fst-italic text-success mt-3">
+“Thank you for ordering from <strong>Fast Meal G4</strong>.  
+Your trust and support mean a lot to us.”
+</p>
+
+<h4 class="mt-4">Order Status</h4>
+<div id="status">
+<div class="status-step active">Order Placed</div>
+<div class="status-step">Preparing</div>
+<div class="status-step">Out for Delivery</div>
+<div class="status-step">Delivered</div>
+</div>
+
+<button class="btn btn-main mt-3" onclick="showSection('menu')">Order Again</button>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+<div class="container text-center">
+<p class="mb-1">© 2026 <span>Fast Meal G4</span></p>
+<p class="mb-0">School Project | Group 4 | All Rights Reserved</p>
+</div>
+</footer>
+
+<script>
+let users=JSON.parse(localStorage.getItem("users"))||{};
+let currentUser="",cart=[],total=0,statusIndex=0,timer;
+
+/* MENU DATA */
+const meals=[
+{name:"Chicken Meal",price:120},{name:"Burger Steak",price:95},{name:"Spaghetti",price:85},
+{name:"Fried Chicken",price:110},{name:"Beef Tapa",price:130},{name:"Pork Adobo",price:125},
+{name:"Sisig Meal",price:135},{name:"Longganisa Meal",price:105},
+{name:"Bangus Meal",price:115},{name:"Chicken Curry",price:140}
+];
+const drinks=[
+{name:"Soft Drink",price:40},{name:"Iced Tea",price:35},{name:"Lemonade",price:30},
+{name:"Milk Tea",price:60},{name:"Water",price:20},{name:"Coffee",price:50},{name:"Orange Juice",price:45}
+];
+const desserts=[
+{name:"Ice Cream",price:50},{name:"Chocolate Cake",price:70},
+{name:"Leche Flan",price:65},{name:"Brownies",price:55},{name:"Fruit Salad",price:60}
+];
+
+/* AUTH */
+function signup(){
+if(!signUser.value||!signPass.value)return alert("All fields required");
+if(users[signUser.value])return alert("Username already exists");
+users[signUser.value]=signPass.value;
+localStorage.setItem("users",JSON.stringify(users));
+alert("Account created successfully");
+showSection("login");
+}
+function login(){
+if(users[loginUser.value]===loginPass.value){
+currentUser=loginUser.value;
+userDisplay.innerText="👤 "+currentUser;
+showSection("menu");
+}else alert("Invalid login");
+}
+function logout(){
+currentUser="";cart=[];updateCart();
+userDisplay.innerText="";
+showSection("login");
+}
+
+/* UI */
+function showSection(id){
+document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+/* CART */
+function addToCart(name,price){
+let i=cart.find(x=>x.name===name);
+i?i.qty++:cart.push({name,price,qty:1});
+updateCart();
+}
+function updateCart(){
+cartItems.innerHTML="";total=0;
+cart.forEach((i,n)=>{
+total+=i.price*i.qty;
+cartItems.innerHTML+=`
+<div class="cart-item">${i.name} x ${i.qty}
+<button class="btn btn-sm btn-danger float-end" onclick="removeItem(${n})">x</button>
+</div>`;
+});
+document.getElementById("total").innerText=total;
+}
+function removeItem(i){cart.splice(i,1);updateCart();}
+
+/* PAYMENT */
+function toggleRef(){
+refBox.classList.toggle("hidden",paymentMethod.value==="Cash on Delivery"||paymentMethod.value==="");
+}
+function checkout(){
+if(!address.value||!paymentMethod.value)return alert("Complete all details");
+if((paymentMethod.value==="GCash"||paymentMethod.value==="PayMaya")&&!refNumber.value)
+return alert("Reference number required");
+
+custName.innerText=currentUser;
+custAddress.innerText=address.value;
+custPayment.innerText=paymentMethod.value;
+custRef.innerText=refNumber.value||"N/A";
+receiptItems.innerHTML=cart.map(i=>`<p>${i.name} x ${i.qty}</p>`).join("");
+receiptTotal.innerText=total;
+
+cart=[];updateCart();
+startStatus();
+showSection("receipt");
+}
+
+/* STATUS */
+function startStatus(){
+statusIndex=0;
+const steps=document.querySelectorAll(".status-step");
+steps.forEach(s=>s.classList.remove("active"));
+steps[0].classList.add("active");
+clearInterval(timer);
+timer=setInterval(()=>{
+statusIndex++;
+if(statusIndex<steps.length)steps[statusIndex].classList.add("active");
+else clearInterval(timer);
+},3000);
+}
+
+/* LOAD MENU */
+function loadMenu(list,id){
+document.getElementById(id).innerHTML=list.map(i=>`
+<div class="food-card">
+<span>${i.name} – ₱${i.price}</span>
+<button class="btn btn-main btn-sm" onclick="addToCart('${i.name}',${i.price})">Add</button>
+</div>`).join("");
+}
+loadMenu(meals,"mealList");
+loadMenu(drinks,"drinkList");
+loadMenu(desserts,"dessertList");
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
